@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-electron/
+release/
+assets/zxing_reader.wasm
+*.log
+.DS_Store
+Thumbs.db
+vault.json
+vault.json.tmp
+*.deskauth
+client_secret*.json

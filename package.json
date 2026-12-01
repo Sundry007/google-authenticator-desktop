@@ -1,0 +1,105 @@
+{
+    "name":  "desk-auth",
+    "version":  "1.0.0",
+    "description":  "桌面版谷歌验证器 (DeskAuth)",
+    "private":  true,
+    "main":  "dist-electron/main.cjs",
+    "scripts":  {
+                    "gen:icon":  "node scripts/generate-icons.mjs",
+                    "build:electron":  "node scripts/build-electron.mjs",
+                    "build":  "npm run gen:icon \u0026\u0026 tsc --noEmit \u0026\u0026 npm run build:electron \u0026\u0026 vite build",
+                    "dev":  "node scripts/dev.mjs",
+                    "start":  "npm run build \u0026\u0026 electron .",
+                    "test":  "vitest run",
+                    "dist":  "npm run build \u0026\u0026 electron-builder --win nsis"
+                },
+    "devDependencies":  {
+                            "@types/node":  "^22.13.0",
+                            "@types/pngjs":  "^6.0.5",
+                            "@types/qrcode":  "^1.5.5",
+                            "@types/react":  "^18.3.18",
+                            "@types/react-dom":  "^18.3.5",
+                            "@vitejs/plugin-react":  "^4.3.4",
+                            "electron":  "37.10.3",
+                            "electron-builder":  "^26.18.0",
+                            "esbuild":  "^0.25.0",
+                            "jsqr":  "^1.4.0",
+                            "lucide-react":  "^0.475.0",
+                            "pngjs":  "^7.0.0",
+                            "qrcode":  "^1.5.4",
+                            "react":  "^18.3.1",
+                            "react-dom":  "^18.3.1",
+                            "typescript":  "^5.8.2",
+                            "vite":  "^6.2.0",
+                            "vitest":  "^3.0.9",
+                            "zxing-wasm":  "^3.1.8"
+                        },
+    "author":  "Sundry007",
+    "build":  {
+                  "appId":  "com.deskauth.app",
+                  "productName":  "谷歌验证器",
+                  "directories":  {
+                                      "output":  "release"
+                                  },
+                  "files":  [
+                                "dist/**/*",
+                                "dist-electron/**/*",
+                                "package.json"
+                            ],
+                  "extraResources":  [
+                                         {
+                                             "from":  "assets",
+                                             "to":  "assets"
+                                         }
+                                     ],
+                  "electronDist":  "node_modules/electron/dist",
+                  "electronVersion":  "37.10.3",
+                  "asar":  true,
+                  "win":  {
+                              "target":  [
+                                             {
+                                                 "target":  "nsis",
+                                                 "arch":  [
+                                                              "x64"
+                                                          ]
+                                             }
+                                         ],
+                              "icon":  "assets/icon.ico"
+                          },
+                  "nsis":  {
+                               "oneClick":  false,
+                               "perMachine":  false,
+                               "allowToChangeInstallationDirectory":  true,
+                               "createDesktopShortcut":  true,
+                               "createStartMenuShortcut":  true,
+                               "shortcutName":  "谷歌验证器",
+                               "runAfterFinish":  true,
+                               "installerIcon":  "assets/icon.ico",
+                               "uninstallerIcon":  "assets/icon.ico",
+                               "installerLanguages":  [
+                                                          "zh_CN"
+                                                      ],
+                               "language":  "2052",
+                               "deleteAppDataOnUninstall":  false
+                           }
+              },
+    "license":  "MIT",
+    "homepage":  "https://github.com/Sundry007/google-authenticator-desktop",
+    "repository":  {
+                       "type":  "git",
+                       "url":  "https://github.com/Sundry007/google-authenticator-desktop.git"
+                   },
+    "bugs":  {
+                 "url":  "https://github.com/Sundry007/google-authenticator-desktop/issues"
+             },
+    "keywords":  [
+                     "google-authenticator",
+                     "2fa",
+                     "totp",
+                     "hotp",
+                     "electron",
+                     "windows",
+                     "desktop",
+                     "authenticator"
+                 ]
+}
