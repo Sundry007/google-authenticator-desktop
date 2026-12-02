@@ -1,0 +1,100 @@
+name: Build & Release Windows Installer
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      build_store_appx:
+        description: "同时构建 Microsoft Store MSIX (AppX) 测试包"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build Windows x64 (NSIS)
+    runs-on: windows-latest
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 运行全部单元测试
+        run: npm test
+
+      - name: 构建 Windows 安装包（NSIS）
+        run: npm run dist
+
+      - name: 生成安装包 SHA256 校验文件
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem release\*.exe
+          $lines = foreach ($f in $files) {
+            $h = (Get-FileHash -Algorithm SHA256 $f.FullName).Hash.ToLowerInvariant()
+            "$h  $($f.Name)"
+          }
+          $lines | Set-Content -Encoding utf8 release\SHA256SUMS.txt
+          Get-Content release\SHA256SUMS.txt
+
+      - name: 按需构建 Microsoft Store MSIX（AppX）
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_store_appx }}
+        run: npm run dist:store
+
+      - name: 上传构建产物（供检查或对接 SignPath 免费签名）
+        uses: actions/upload-artifact@v4
+        with:
+          name: deskauth-windows-release
+          path: |
+            release/*.exe
+            release/*.appx
+            release/SHA256SUMS.txt
+          if-no-files-found: warn
+
+      - name: 发布至 GitHub Release（仅 Tag 触发）
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          generate_release_notes: true
+          files: |
+            release/*.exe
+            release/SHA256SUMS.txt
+
+  # =========================================================================
+  # 可选：通过 SignPath Foundation 申请免费开源代码签名后，取消下方注释，
+  # 并在仓库 Settings -> Secrets 中配置 SIGNPATH_API_TOKEN、SIGNPATH_ORG_ID，
+  # 即可在每次发版时自动对 Windows 安装包加盖受信任代码签名，大幅降低 SmartScreen 提示。
+  # 详见 docs/store-and-signing-guide.md
+  # =========================================================================
+  # sign-with-signpath:
+  #   needs: build-windows
+  #   if: startsWith(github.ref, 'refs/tags/v')
+  #   runs-on: windows-latest
+  #   steps:
+  #     - uses: actions/download-artifact@v4
+  #       with:
+  #         name: deskauth-windows-release
+  #         path: unsigned
+  #     - name: SignPath 自动开源签名
+  #       uses: signpath/github-action-submit-signing-request@v1
+  #       with:
+  #         api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+  #         organization-id: ${{ secrets.SIGNPATH_ORG_ID }}
+  #         project-slug: deskauth
+  #         signing-policy-slug: release-signing
+  #         github-artifact-id: deskauth-windows-release
+  #         wait-for-completion: true
+  #         output-artifact-directory: signed

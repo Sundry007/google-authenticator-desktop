@@ -372,8 +372,49 @@ function buildIco(sizes) {
   return Buffer.concat([header, ...entries, ...images.map((i) => i.data)]);
 }
 
+/** 渲染 Microsoft Store Wide310x150Logo（居中绘制脉冲之盾，四周为品牌深蓝底板） */
+function renderWideTile(width, height) {
+  const png = new PNG({ width, height });
+  const bg = hex('#0B57D0');
+  const iconSize = Math.round(height * 0.68);
+  const iconPng = PNG.sync.read(renderPng(iconSize, 'main'));
+  const ox = Math.floor((width - iconSize) / 2);
+  const oy = Math.floor((height - iconSize) / 2);
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const idx = (y * width + x) * 4;
+      png.data[idx] = bg[0];
+      png.data[idx + 1] = bg[1];
+      png.data[idx + 2] = bg[2];
+      png.data[idx + 3] = 255;
+    }
+  }
+  for (let y = 0; y < iconSize; y++) {
+    for (let x = 0; x < iconSize; x++) {
+      const sIdx = (y * iconSize + x) * 4;
+      const sa = iconPng.data[sIdx + 3] / 255;
+      if (sa <= 0) continue;
+      const dIdx = ((oy + y) * width + (ox + x)) * 4;
+      png.data[dIdx] = Math.round(iconPng.data[sIdx] * sa + bg[0] * (1 - sa));
+      png.data[dIdx + 1] = Math.round(iconPng.data[sIdx + 1] * sa + bg[1] * (1 - sa));
+      png.data[dIdx + 2] = Math.round(iconPng.data[sIdx + 2] * sa + bg[2] * (1 - sa));
+      png.data[dIdx + 3] = 255;
+    }
+  }
+  return PNG.sync.write(png);
+}
+
 mkdirSync('assets', { recursive: true });
 writeFileSync('assets/icon.png', renderPng(256, 'main'));
 writeFileSync('assets/tray.png', renderPng(32, 'tray'));
 writeFileSync('assets/icon.ico', buildIco([16, 24, 32, 48, 64, 128, 256]));
-console.log('脉冲之盾图标已生成：assets/icon.png, assets/tray.png, assets/icon.ico');
+
+// 生成 Microsoft Store MSIX (AppX) 商店图标资产
+mkdirSync('build/appx', { recursive: true });
+writeFileSync('build/appx/Square44x44Logo.png', renderPng(44, 'main'));
+writeFileSync('build/appx/Square150x150Logo.png', renderPng(150, 'main'));
+writeFileSync('build/appx/StoreLogo.png', renderPng(50, 'main'));
+writeFileSync('build/appx/Wide310x150Logo.png', renderWideTile(310, 150));
+
+console.log('脉冲之盾图标已生成：assets/icon.png, assets/tray.png, assets/icon.ico, build/appx/*.png');

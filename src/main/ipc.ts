@@ -11,7 +11,15 @@ import type { MailManager } from './services/mailManager';
 import type { SyncManager } from './services/syncManager';
 
 /** 允许从应用内打开的外部站点（仅 https） */
-const EXTERNAL_HOSTS = new Set(['console.cloud.google.com', 'accounts.google.com', 'cloud.google.com', 'developers.google.com']);
+const EXTERNAL_HOSTS = new Set([
+  'console.cloud.google.com',
+  'accounts.google.com',
+  'cloud.google.com',
+  'developers.google.com',
+  'myaccount.google.com',
+  'keston.dev',
+  'github.com',
+]);
 
 export interface IpcContext {
   store: VaultStore;

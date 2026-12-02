@@ -1,0 +1,5 @@
+# GitHub 仓库顶部「Sponsor」按钮配置（零成本接受开源维护与代码签名赞助）
+# 开通爱发电或 Ko-fi 后，将链接追加到 custom 列表即可自动生效
+github: [Sundry007]
+custom:
+  - "https://keston.dev/deskauth#support"

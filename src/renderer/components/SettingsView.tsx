@@ -1,7 +1,19 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, KeyRound, ShieldCheck, Smartphone, Upload } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, ExternalLink, Heart, KeyRound, ShieldCheck, Smartphone, Upload, Users } from 'lucide-react';
 import type { GoogleSyncStatus, ThemeMode, VaultSettings, VaultStatus } from '../../shared/types';
 import { GoogleSyncSection } from './GoogleSyncSection';
+
+declare const __APP_VERSION__: string;
+
+const ABOUT_LINKS = {
+  homepage: 'https://keston.dev/deskauth',
+  privacy: 'https://keston.dev/deskauth/privacy',
+  terms: 'https://keston.dev/deskauth/terms',
+  repo: 'https://github.com/Sundry007/google-authenticator-desktop',
+  releases: 'https://github.com/Sundry007/google-authenticator-desktop/releases/latest',
+  support: 'https://keston.dev/deskauth#support',
+  team: 'https://keston.dev/deskauth#team',
+} as const;
 
 interface Props {
   status: VaultStatus;
@@ -280,6 +292,48 @@ export function SettingsView({ status, syncStatus, onSyncStatus, onChanged, toas
             </button>
           </div>
         )}
+      </div>
+
+      <div className="section-title">关于与支持</div>
+      <div className="panel">
+        <div className="row">
+          <ShieldCheck size={20} style={{ color: 'var(--primary)' }} />
+          <div className="grow">
+            <b>DeskAuth v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.1.0'}</b>
+            <div className="hint">免费、本地优先的开源 Windows 桌面 2FA 验证器（MIT 协议）· 与 Google LLC 无隶属关系</div>
+          </div>
+        </div>
+        <div className="row wrap">
+          <button className="btn small" onClick={() => void window.deskAuth.openExternalUrl(ABOUT_LINKS.homepage)}>
+            <ExternalLink size={14} /> 产品官网
+          </button>
+          <button className="btn small" onClick={() => void window.deskAuth.openExternalUrl(ABOUT_LINKS.releases)}>
+            <Download size={14} /> 检查更新
+          </button>
+          <button className="btn small" onClick={() => void window.deskAuth.openExternalUrl(ABOUT_LINKS.repo)}>
+            <ExternalLink size={14} /> GitHub 源码
+          </button>
+          <button className="btn small" onClick={() => void window.deskAuth.openExternalUrl(ABOUT_LINKS.privacy)}>
+            隐私权政策
+          </button>
+          <button className="btn small" onClick={() => void window.deskAuth.openExternalUrl(ABOUT_LINKS.terms)}>
+            服务条款
+          </button>
+        </div>
+        <div className="setting-row">
+          <div>
+            <div>团队共享 2FA / 邮箱验证码分发与私有化部署</div>
+            <div className="desc">由 KESTON（keston.dev）独立维护 · 如需多人权限隔离、操作审计日志或桌面端软件定制，欢迎了解团队方案</div>
+          </div>
+          <div className="row">
+            <button className="btn small" onClick={() => void window.deskAuth.openExternalUrl(ABOUT_LINKS.support)}>
+              <Heart size={14} /> 支持维护
+            </button>
+            <button className="btn primary small" onClick={() => void window.deskAuth.openExternalUrl(ABOUT_LINKS.team)}>
+              <Users size={14} /> 团队与定制
+            </button>
+          </div>
+        </div>
       </div>
       </div>
     </div>

@@ -11,7 +11,8 @@
                     "dev":  "node scripts/dev.mjs",
                     "start":  "npm run build \u0026\u0026 electron .",
                     "test":  "vitest run",
-                    "dist":  "npm run build \u0026\u0026 electron-builder --win nsis"
+                    "dist":  "npm run build \u0026\u0026 electron-builder --win nsis",
+                    "dist:store":  "npm run build \u0026\u0026 electron-builder --win appx"
                 },
     "devDependencies":  {
                             "@types/mailparser":  "^3.9.0",
@@ -84,10 +85,22 @@
                                                       ],
                                "language":  "2052",
                                "deleteAppDataOnUninstall":  false
+                           },
+                  "appx":  {
+                               "applicationId":  "DeskAuth",
+                               "displayName":  "DeskAuth",
+                               "publisherDisplayName":  "KESTON",
+                               "identityName":  "KESTON.DeskAuth",
+                               "backgroundColor":  "#0B57D0",
+                               "languages":  [
+                                                 "zh-CN",
+                                                 "en-US"
+                                             ],
+                               "showNameOnTiles":  true
                            }
               },
     "license":  "MIT",
-    "homepage":  "https://github.com/Sundry007/google-authenticator-desktop",
+    "homepage":  "https://keston.dev/deskauth",
     "repository":  {
                        "type":  "git",
                        "url":  "https://github.com/Sundry007/google-authenticator-desktop.git"
