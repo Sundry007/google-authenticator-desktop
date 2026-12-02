@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="ps-tray-bg" x1="16" y1="2" x2="16" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4D94FF"/>
+      <stop offset="100%" stop-color="#0B57D0"/>
+    </linearGradient>
+    <linearGradient id="ps-tray-rim" x1="16" y1="2" x2="16" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#93C5FD" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#0842A0" stop-opacity="0.4"/>
+    </linearGradient>
+  </defs>
+  <path d="M16 2 C21 2 25.5 3.6 28 5 C29 5.6 29.5 6.6 29.5 7.8 V15.4 C29.5 22.8 23.8 27.9 17.1 30.2 C16.4 30.4 15.6 30.4 14.9 30.2 C8.2 27.9 2.5 22.8 2.5 15.4 V7.8 C2.5 6.6 3 5.6 4 5 C6.5 3.6 11 2 16 2 Z" fill="url(#ps-tray-bg)" stroke="url(#ps-tray-rim)" stroke-width="0.8"/>
+  <path d="M10.8 15.8 L14.4 19.4 L21.4 12.1" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

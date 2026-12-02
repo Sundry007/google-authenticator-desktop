@@ -13,12 +13,14 @@ interface Props {
   onClose: () => void;
   /** 默认打开的标签 */
   initialTab?: Tab;
+  /** 预先带入的 otpauth / 迁移链接（如来自收件箱的二维码），挂载后自动解析 */
+  initialText?: string;
   /** 导入或添加完成 */
   onDone: (message: string) => void;
 }
 
 /** 导入 / 添加账号：图片二维码、屏幕扫码、链接与手动录入 */
-export function ImportModal({ onClose, onDone, initialTab = 'camera' }: Props) {
+export function ImportModal({ onClose, onDone, initialTab = 'camera', initialText }: Props) {
   const [tab, setTab] = useState<Tab>(initialTab);
   const rawRef = useRef<string[]>([]);
   const queueRef = useRef<Promise<void>>(Promise.resolve());
@@ -91,6 +93,15 @@ export function ImportModal({ onClose, onDone, initialTab = 'camera' }: Props) {
     },
     [addTexts],
   );
+
+  // 从收件箱带入的二维码链接：挂载时自动解析一次
+  const initDone = useRef(false);
+  useEffect(() => {
+    if (initialText && !initDone.current) {
+      initDone.current = true;
+      void addTexts([initialText]);
+    }
+  }, [initialText, addTexts]);
 
   // 弹窗内 Ctrl+V 粘贴图片
   useEffect(() => {

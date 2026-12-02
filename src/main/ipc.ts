@@ -2,11 +2,12 @@
 import { BrowserWindow, clipboard, dialog, ipcMain, shell } from 'electron';
 import { readFileSync, writeFileSync } from 'node:fs';
 import QRCode from 'qrcode';
-import type { AccountPatch, ImportCandidate, NewAccountInput, Result, VaultSettings } from '../shared/types';
+import type { AccountPatch, ImportCandidate, NewAccountInput, NewImapAccountInput, Result, VaultSettings } from '../shared/types';
 import type { VaultStore } from './core/vaultStore';
 import { copyCodeWithAutoClear } from './services/clipboardService';
 import { captureAllScreens } from './services/screenCapture';
 import { parseGoogleClientJson } from './services/googleOAuth';
+import type { MailManager } from './services/mailManager';
 import type { SyncManager } from './services/syncManager';
 
 /** 允许从应用内打开的外部站点（仅 https） */
@@ -15,6 +16,7 @@ const EXTERNAL_HOSTS = new Set(['console.cloud.google.com', 'accounts.google.com
 export interface IpcContext {
   store: VaultStore;
   sync: SyncManager;
+  mail: MailManager;
   getWindow: () => BrowserWindow | null;
   /** 资源文件路径解析（开发态与安装版不同） */
   assetPath: (name: string) => string;
@@ -49,6 +51,7 @@ export function registerIpc(ctx: IpcContext): void {
   handle('vault:lock', () => {
     ctx.sync.cancelSignIn();
     store.lock();
+    ctx.mail.clearCache();
     ctx.onStateChanged();
   });
   handle('vault:updateSettings', (patch: Partial<VaultSettings>) => {
@@ -151,6 +154,12 @@ export function registerIpc(ctx: IpcContext): void {
 
   ipcMain.on('window:minimize', () => ctx.getWindow()?.minimize());
   ipcMain.on('window:close', () => ctx.getWindow()?.close());
+  ipcMain.on('window:maximizeToggle', () => {
+    const w = ctx.getWindow();
+    if (!w) return;
+    if (w.isMaximized()) w.unmaximize();
+    else w.maximize();
+  });
 
   // ---------- Google 云同步 ----------
   const sync = ctx.sync;
@@ -169,9 +178,13 @@ export function registerIpc(ctx: IpcContext): void {
     return sync.saveConfig({ clientId, clientSecret });
   });
   handle('sync:testConnection', (proxyUrl?: string) => sync.testConnection(proxyUrl));
-  handle('sync:signIn', () => sync.signIn());
+  handle('sync:signIn', (opts?: { includeGmail?: boolean }) => sync.signIn(opts));
   handle('sync:cancelSignIn', () => sync.cancelSignIn());
-  handle('sync:signOut', () => sync.signOut());
+  handle('sync:signOut', () => {
+    const s = sync.signOut();
+    ctx.mail.clearCache();
+    return s;
+  });
   handle('sync:setPassphrase', (passphrase: string, rotate?: boolean) => sync.setPassphrase(passphrase, !!rotate));
   handle('sync:now', () => sync.syncNow());
   handle('sync:setAuto', (enabled: boolean) => sync.setAuto(enabled));
@@ -185,6 +198,25 @@ export function registerIpc(ctx: IpcContext): void {
     const s = store.updateSettings({ alwaysOnTop: flag });
     ctx.onSettingsChanged(s);
     return flag;
+  });
+
+  // ---------- 邮箱（只读收信） ----------
+  const mail = ctx.mail;
+  ipcMain.handle('mail:getState', () => mail.getState());
+  handle('mail:addImapAccount', (input: NewImapAccountInput) => mail.addImapAccount(input));
+  handle('mail:testImapAccount', (input: NewImapAccountInput) => mail.testImapAccount(input));
+  handle('mail:removeImapAccount', (id: string) => mail.removeImapAccount(id));
+  handle('mail:refresh', (opts?: { accountId?: string; query?: string }) => mail.refresh(opts));
+  handle('mail:authorizeGmail', () => mail.authorizeGmail());
+  handle('clipboard:copyPlainText', (text: string) => {
+    const seconds = store.getSettings().clearClipboardSeconds;
+    copyCodeWithAutoClear(String(text), seconds);
+    return { clearAfterSeconds: seconds };
+  });
+  handle('mail:openLink', async (url: string) => {
+    const u = new URL(url);
+    if (u.protocol !== 'https:') throw new Error('出于安全考虑，仅允许打开 HTTPS 链接');
+    await shell.openExternal(u.toString());
   });
 }
 

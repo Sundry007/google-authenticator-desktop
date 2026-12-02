@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useId, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 
 interface ModalProps {
@@ -11,6 +11,7 @@ interface ModalProps {
 
 /** 通用弹窗：Esc 关闭（捕获阶段拦截，避免触发全局 Esc 行为） */
 export function Modal({ title, onClose, children, footer, narrow }: ModalProps) {
+  const titleId = useId();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -24,11 +25,11 @@ export function Modal({ title, onClose, children, footer, narrow }: ModalProps) 
 
   return (
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={'modal' + (narrow ? ' narrow' : '')} role="dialog" aria-label={title}>
+      <div className={'modal' + (narrow ? ' narrow' : '')} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="modal-head">
-          <h2>{title}</h2>
-          <button className="icon-btn" onClick={onClose} aria-label="关闭">
-            <X size={16} />
+          <h2 id={titleId}>{title}</h2>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="关闭弹窗">
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
         <div className="modal-body">{children}</div>

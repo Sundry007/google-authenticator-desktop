@@ -126,7 +126,7 @@ export const DEFAULT_SETTINGS: VaultSettings = {
   showNextCode: true,
   globalShortcut: 'Alt+Shift+A',
   globalShortcutEnabled: true,
-  theme: 'dark',
+  theme: 'light',
   syncAutoEnabled: true,
   autoLaunch: true,
   syncProxyUrl: '',
@@ -158,6 +158,80 @@ export interface SyncResultSummary {
   deleted: number;
   uploaded: boolean;
   syncedAt: number;
+}
+
+// ---------- 邮箱 / 收件箱 ----------
+
+export type MailProvider = 'gmail_oauth' | 'imap';
+export type MailCategory = 'all' | 'otp' | 'qr' | 'security';
+export type ImapPresetId = 'qq' | '163' | '126' | 'yeah' | 'gmail' | 'outlook' | 'icloud' | 'aliyun' | 'exmail_qq' | 'custom';
+
+/** 传给渲染进程的邮箱视图（不含密码/授权码） */
+export interface MailAccountView {
+  id: string;
+  provider: MailProvider;
+  label: string;
+  email: string;
+  host?: string;
+  port?: number;
+  secure?: boolean;
+  preset?: ImapPresetId;
+  enabled: boolean;
+  lastSyncAt: number | null;
+  lastError: string | null;
+}
+
+export interface NewImapAccountInput {
+  label?: string;
+  email: string;
+  password: string;
+  host: string;
+  port: number;
+  secure: boolean;
+  preset?: ImapPresetId;
+}
+
+export interface ExtractedQrItem {
+  text: string;
+  /** 是否为验证器二维码（otpauth:// 或 otpauth-migration://） */
+  isOtp: boolean;
+  filename?: string;
+  previewDataUrl?: string;
+}
+
+export interface ExtractedLink {
+  label: string;
+  url: string;
+}
+
+export interface MailMessageSummary {
+  id: string;
+  accountId: string;
+  accountLabel: string;
+  provider: MailProvider;
+  fromName: string;
+  fromEmail: string;
+  serviceName: string;
+  subject: string;
+  snippet: string;
+  date: number;
+  codes: string[];
+  qrItems: ExtractedQrItem[];
+  securityTags: string[];
+  actionLinks: ExtractedLink[];
+  hasImages: boolean;
+  bodyText: string;
+  imagePreviews: Array<{ filename: string; dataUrl: string }>;
+}
+
+export interface MailStateSnapshot {
+  accounts: MailAccountView[];
+  messages: MailMessageSummary[];
+  syncing: boolean;
+  gmailAuthorized: boolean;
+  gmailConnectedEmail: string;
+  lastRefreshAt: number | null;
+  lastError: string | null;
 }
 
 /** 操作结果统一封装，避免 IPC 抛错丢失中文信息 */
@@ -210,10 +284,22 @@ export interface DeskAuthApi {
   setSyncAuto(enabled: boolean): Promise<Result<GoogleSyncStatus>>;
   openExternalUrl(url: string): Promise<Result>;
 
+  maximizeToggle(): void;
+  getMailState(): Promise<MailStateSnapshot>;
+  addImapAccount(input: NewImapAccountInput): Promise<Result<MailAccountView>>;
+  testImapAccount(input: NewImapAccountInput): Promise<Result<{ inboxTotal: number }>>;
+  removeImapAccount(id: string): Promise<Result>;
+  refreshMail(opts?: { accountId?: string; query?: string }): Promise<Result<MailStateSnapshot>>;
+  /** 带 gmail.readonly 权限登录 / 重新授权 Google */
+  authorizeGmail(): Promise<Result<GoogleSyncStatus>>;
+  copyPlainText(text: string): Promise<Result<{ clearAfterSeconds: number }>>;
+  openMailLink(url: string): Promise<Result>;
+
   onVaultLocked(cb: () => void): () => void;
   onWindowShown(cb: () => void): () => void;
   onSyncStatusChanged(cb: (status: GoogleSyncStatus) => void): () => void;
   onAccountsUpdated(cb: () => void): () => void;
+  onMailStateChanged(cb: (state: MailStateSnapshot) => void): () => void;
 }
 
 declare global {

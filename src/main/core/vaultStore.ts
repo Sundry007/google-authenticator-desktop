@@ -29,6 +29,7 @@ import {
   sealVault,
   unwrapDek,
   type DpapiProtector,
+  type MailAccountSecret,
   type SyncSecrets,
   type VaultFile,
   type VaultPayload,
@@ -45,6 +46,7 @@ export class VaultStore {
   private accounts: AccountRecord[] = [];
   private tombstones: Record<string, number> = {};
   private syncSecrets: SyncSecrets = {};
+  private mailAccounts: MailAccountSecret[] = [];
   private onDataMutated: (() => void) | null = null;
   private settings: VaultSettings = { ...DEFAULT_SETTINGS };
   private mode: LockMode = 'dpapi';
@@ -133,7 +135,7 @@ export class VaultStore {
 
   /** 组装需要加密落盘的完整载荷 */
   private buildPayload(): VaultPayload {
-    return { accounts: this.accounts, tombstones: this.tombstones, syncSecrets: this.syncSecrets };
+    return { accounts: this.accounts, tombstones: this.tombstones, syncSecrets: this.syncSecrets, mailAccounts: this.mailAccounts };
   }
 
   /** 从解密后的载荷恢复内存状态（缺少设备 ID 时自动生成） */
@@ -141,6 +143,7 @@ export class VaultStore {
     this.accounts = payload.accounts;
     this.tombstones = payload.tombstones ?? {};
     this.syncSecrets = { ...(payload.syncSecrets ?? {}) };
+    this.mailAccounts = [...(payload.mailAccounts ?? [])];
     if (!this.syncSecrets.deviceId) this.syncSecrets.deviceId = randomUUID();
   }
 
@@ -185,6 +188,7 @@ export class VaultStore {
     this.accounts = [];
     this.tombstones = {};
     this.syncSecrets = {};
+    this.mailAccounts = [];
     this.locked = true;
   }
 
@@ -525,6 +529,29 @@ export class VaultStore {
     this.assertUnlocked();
     const { clientId, clientSecret, deviceId } = this.syncSecrets;
     this.syncSecrets = { clientId, clientSecret, deviceId };
+    this.persist();
+  }
+
+  // ---------- 邮箱账号（不参与云同步） ----------
+
+  /** 含密码的邮箱账号列表，仅供主进程内部使用 */
+  listMailAccounts(): MailAccountSecret[] {
+    this.assertUnlocked();
+    return this.mailAccounts.map((m) => ({ ...m }));
+  }
+
+  addMailAccount(acc: MailAccountSecret): void {
+    this.assertUnlocked();
+    if (this.mailAccounts.some((m) => m.email.toLowerCase() === acc.email.toLowerCase())) throw new Error('该邮箱已添加');
+    this.mailAccounts.push(acc);
+    this.persist();
+  }
+
+  removeMailAccount(id: string): void {
+    this.assertUnlocked();
+    const n = this.mailAccounts.length;
+    this.mailAccounts = this.mailAccounts.filter((m) => m.id !== id);
+    if (this.mailAccounts.length === n) throw new Error('邮箱不存在');
     this.persist();
   }
 }

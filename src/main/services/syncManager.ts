@@ -4,7 +4,7 @@ import { decryptCloudPayload, encryptCloudPayload, SyncPassphraseError } from '.
 import { mergeSyncSnapshots } from '../core/syncMerge';
 import type { VaultStore } from '../core/vaultStore';
 import { DriveNotFoundError, GoogleDriveAppDataClient } from './googleDriveClient';
-import { AuthExpiredError, refreshAccessToken, startLoopbackAuthFlow } from './googleOAuth';
+import { AuthExpiredError, GMAIL_READONLY_SCOPE, GOOGLE_SCOPES_WITH_GMAIL, refreshAccessToken, startLoopbackAuthFlow } from './googleOAuth';
 import type { FetchLike } from './netClient';
 
 export interface SyncDeps {
@@ -125,7 +125,7 @@ export class SyncManager {
 
   // ---------- 登录 / 退出 ----------
 
-  async signIn(): Promise<GoogleSyncStatus> {
+  async signIn(opts?: { includeGmail?: boolean }): Promise<GoogleSyncStatus> {
     const s = this.store.getSyncSecrets();
     if (!s.clientId || !s.clientSecret) throw new Error('请先配置 Google Client ID 与 Client Secret');
     if (this.signingIn) throw new Error('正在等待浏览器授权，请先完成或取消');
@@ -134,6 +134,7 @@ export class SyncManager {
       clientSecret: s.clientSecret,
       fetchFn: this.deps.fetchFn,
       openUrl: this.deps.openUrl,
+      scopes: opts?.includeGmail ? GOOGLE_SCOPES_WITH_GMAIL : undefined,
     });
     this.cancelAuth = flow.cancel;
     this.signingIn = true;
@@ -146,6 +147,7 @@ export class SyncManager {
         expiresAt: t.expiresAt,
         email: t.email,
         name: t.name,
+        grantedScopes: t.grantedScopes,
         driveFileId: undefined,
       });
       this.state = 'idle';
@@ -197,6 +199,23 @@ export class SyncManager {
       if (!(e instanceof AuthExpiredError)) throw e;
       return fn(await this.getAccessToken(true));
     }
+  }
+
+  // ---------- Gmail 支持（供 MailManager 使用） ----------
+
+  /** 已登录且授权中包含 gmail.readonly */
+  hasGmailScope(): boolean {
+    const s = this.store.getSyncSecrets();
+    return !!s.refreshToken && (s.grantedScopes ?? '').split(/\s+/).includes(GMAIL_READONLY_SCOPE);
+  }
+
+  getConnectedEmail(): string {
+    return this.store.getSyncSecrets().email ?? '';
+  }
+
+  /** 公开的带令牌执行入口（自动刷新 + 401 重试一次） */
+  withAccessToken<T>(fn: (token: string) => Promise<T>): Promise<T> {
+    return this.withToken(fn);
   }
 
   // ---------- 同步 ----------

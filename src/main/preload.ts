@@ -1,6 +1,6 @@
 /** 预加载脚本：通过 contextBridge 向渲染进程暴露类型安全的 API */
 import { contextBridge, ipcRenderer } from 'electron';
-import type { DeskAuthApi, GoogleSyncStatus } from '../shared/types';
+import type { DeskAuthApi, GoogleSyncStatus, MailStateSnapshot } from '../shared/types';
 
 const invoke = <T>(channel: string, ...args: unknown[]) => ipcRenderer.invoke(channel, ...args) as Promise<T>;
 
@@ -56,6 +56,16 @@ const api: DeskAuthApi = {
   setSyncAuto: (enabled) => invoke('sync:setAuto', enabled),
   openExternalUrl: (url) => invoke('shell:openExternal', url),
 
+  maximizeToggle: () => ipcRenderer.send('window:maximizeToggle'),
+  getMailState: () => invoke('mail:getState'),
+  addImapAccount: (input) => invoke('mail:addImapAccount', input),
+  testImapAccount: (input) => invoke('mail:testImapAccount', input),
+  removeImapAccount: (id) => invoke('mail:removeImapAccount', id),
+  refreshMail: (opts) => invoke('mail:refresh', opts),
+  authorizeGmail: () => invoke('mail:authorizeGmail'),
+  copyPlainText: (text) => invoke('clipboard:copyPlainText', text),
+  openMailLink: (url) => invoke('mail:openLink', url),
+
   onVaultLocked: (cb) => subscribe('event:vaultLocked', cb),
   onWindowShown: (cb) => subscribe('event:windowShown', cb),
   onSyncStatusChanged: (cb) => {
@@ -64,6 +74,11 @@ const api: DeskAuthApi = {
     return () => ipcRenderer.removeListener('event:syncStatus', listener);
   },
   onAccountsUpdated: (cb) => subscribe('event:accountsUpdated', cb),
+  onMailStateChanged: (cb) => {
+    const listener = (_e: unknown, state: MailStateSnapshot) => cb(state);
+    ipcRenderer.on('event:mailState', listener);
+    return () => ipcRenderer.removeListener('event:mailState', listener);
+  },
 };
 
 contextBridge.exposeInMainWorld('deskAuth', api);

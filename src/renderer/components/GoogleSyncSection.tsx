@@ -184,7 +184,7 @@ export function GoogleSyncSection({ status, onStatus, toast }: Props) {
               <div className="guide">
                 <ol className="steps">
                   <li>打开 Google Cloud 控制台，新建（或选择）一个项目。</li>
-                  <li>「API 和服务 → 库」中搜索并启用 <b>Google Drive API</b>。</li>
+                  <li>「API 和服务 → 库」中搜索并启用 <b>Google Drive API</b>（如需一键读取 Gmail 邮件，请同时启用 <b>Gmail API</b>）。</li>
                   <li>「OAuth 同意屏幕」：用户类型选「外部」，填应用名称；在「测试用户」里添加你自己的 Google 邮箱。</li>
                   <li>「凭据 → 创建凭据 → OAuth 客户端 ID」，应用类型选<b>桌面应用</b>，创建后点「下载 JSON」，回到这里导入。</li>
                 </ol>

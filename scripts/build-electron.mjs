@@ -1,5 +1,6 @@
 // 使用 esbuild 打包 Electron 主进程与预加载脚本
 import { build } from 'esbuild';
+import { resolve } from 'node:path';
 
 const common = {
   bundle: true,
@@ -9,6 +10,8 @@ const common = {
   target: 'node22',
   sourcemap: false,
   logLevel: 'info',
+  // imapflow 依赖 pino（含 worker 线程），我们总是 logger:false，这里替换为空实现避免打包问题
+  alias: { pino: resolve('scripts/pino-stub.cjs') },
 };
 
 await build({ ...common, entryPoints: ['src/main/index.ts'], outfile: 'dist-electron/main.cjs' });

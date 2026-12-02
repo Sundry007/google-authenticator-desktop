@@ -1,6 +1,6 @@
 /** 密钥库信封加密与加密备份 */
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from 'node:crypto';
-import type { AccountRecord, LockMode, VaultSettings } from '../../shared/types';
+import type { AccountRecord, ImapPresetId, LockMode, VaultSettings } from '../../shared/types';
 
 /** 系统级保护器（生产环境由 Electron safeStorage / Windows DPAPI 实现） */
 export interface DpapiProtector {
@@ -24,6 +24,22 @@ export interface SyncSecrets {
   deviceId?: string;
   driveFileId?: string;
   lastSyncAt?: number;
+  /** 已授予的 Google OAuth 权限（空格分隔），用于判断是否含 gmail.readonly */
+  grantedScopes?: string;
+}
+
+/** IMAP 邮箱凭据（密码/授权码仅存在于加密载荷与主进程内存） */
+export interface MailAccountSecret {
+  id: string;
+  label: string;
+  email: string;
+  password: string;
+  host: string;
+  port: number;
+  secure: boolean;
+  preset?: ImapPresetId;
+  enabled: boolean;
+  createdAt: number;
 }
 
 export interface VaultPayload {
@@ -31,6 +47,8 @@ export interface VaultPayload {
   /** 已删除账号的墓碑（syncKey → 删除时间），用于云同步传播删除 */
   tombstones?: Record<string, number>;
   syncSecrets?: SyncSecrets;
+  /** IMAP 邮箱账号：绝不参与云同步 */
+  mailAccounts?: MailAccountSecret[];
 }
 
 /** vault.json 的文件结构 */

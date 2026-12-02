@@ -5,6 +5,8 @@ import type { AddressInfo } from 'node:net';
 import type { FetchLike } from './netClient';
 
 export const GOOGLE_SCOPES = 'openid email profile https://www.googleapis.com/auth/drive.appdata';
+export const GMAIL_READONLY_SCOPE = 'https://www.googleapis.com/auth/gmail.readonly';
+export const GOOGLE_SCOPES_WITH_GMAIL = `${GOOGLE_SCOPES} ${GMAIL_READONLY_SCOPE}`;
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const USERINFO_URL = 'https://openidconnect.googleapis.com/v1/userinfo';
@@ -23,6 +25,8 @@ export interface GoogleTokens {
   expiresAt: number;
   email: string;
   name: string;
+  /** 本次授权实际获得的权限（空格分隔） */
+  grantedScopes: string;
 }
 
 /** 解析 Google Cloud 控制台下载的 OAuth 客户端 JSON */
@@ -85,9 +89,10 @@ export async function refreshAccessToken(opts: {
 
 const page = (title: string, body: string, ok: boolean) =>
   `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>谷歌验证器</title></head>` +
-  `<body style="margin:0;height:100vh;display:grid;place-items:center;background:#0f1117;color:#e8ebf3;font-family:'Segoe UI','Microsoft YaHei',sans-serif">` +
-  `<div style="text-align:center;max-width:420px;padding:32px"><div style="font-size:48px;color:${ok ? '#3ecf8e' : '#f2667a'}">${ok ? '✔' : '✖'}</div>` +
-  `<h2 style="margin:12px 0 8px">${title}</h2><p style="color:#9099b0;line-height:1.6">${body}</p></div></body></html>`;
+  `<body style="margin:0;height:100vh;display:grid;place-items:center;background:#f0f4f9;color:#1f1f1f;font-family:'Segoe UI','Microsoft YaHei',sans-serif">` +
+  `<div style="text-align:center;max-width:420px;padding:36px 32px;background:#fff;border-radius:28px;box-shadow:0 1px 3px rgba(60,64,67,.15)">` +
+  `<div style="width:56px;height:56px;margin:0 auto;border-radius:50%;display:grid;place-items:center;font-size:28px;color:#fff;background:${ok ? '#188038' : '#d93025'}">${ok ? '✔' : '✖'}</div>` +
+  `<h2 style="margin:16px 0 8px;font-weight:500;color:#0b57d0">${title}</h2><p style="color:#444746;line-height:1.6;margin:0">${body}</p></div></body></html>`;
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -98,7 +103,10 @@ export function startLoopbackAuthFlow(opts: {
   fetchFn: FetchLike;
   openUrl: (url: string) => Promise<void> | void;
   timeoutMs?: number;
+  /** 申请的权限，默认仅 Drive 应用私有数据 */
+  scopes?: string;
 }): { promise: Promise<GoogleTokens>; cancel: () => void } {
+  const scopes = opts.scopes ?? GOOGLE_SCOPES;
   const { verifier, challenge } = generatePkce();
   const state = randomBytes(16).toString('hex');
   let cancelFn: () => void = () => {};
@@ -165,6 +173,7 @@ export function startLoopbackAuthFlow(opts: {
             expiresAt: Date.now() + (Number(json.expires_in) || 3600) * 1000,
             email: u.email ?? '',
             name: u.name ?? u.email ?? '',
+            grantedScopes: typeof json.scope === 'string' && json.scope ? json.scope : scopes,
           };
           html(200, '登录成功', '已完成 Google 授权，可以关闭此页面回到谷歌验证器。', true);
           finish(null, tokens);
@@ -185,7 +194,7 @@ export function startLoopbackAuthFlow(opts: {
           client_id: opts.clientId,
           redirect_uri: `http://127.0.0.1:${port}/callback`,
           response_type: 'code',
-          scope: GOOGLE_SCOPES,
+          scope: scopes,
           access_type: 'offline',
           prompt: 'consent select_account',
           code_challenge: challenge,

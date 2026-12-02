@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="ps-bg" x1="24" y1="16" x2="232" y2="244" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3582FF"/>
+      <stop offset="52%" stop-color="#0B57D0"/>
+      <stop offset="100%" stop-color="#072D73"/>
+    </linearGradient>
+    <radialGradient id="ps-glow" cx="30%" cy="18%" r="65%">
+      <stop offset="0%" stop-color="#A8D1FF" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#0B57D0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ps-rim" x1="20" y1="12" x2="236" y2="244" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#7AB3FF" stop-opacity="0.22"/>
+    </linearGradient>
+    <linearGradient id="ps-shield" x1="128" y1="43" x2="128" y2="213" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E4EEFF"/>
+    </linearGradient>
+    <linearGradient id="ps-arc" x1="92" y1="86" x2="164" y2="160" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B57D0"/>
+      <stop offset="65%" stop-color="#1A73E8"/>
+      <stop offset="100%" stop-color="#00ACC1"/>
+    </linearGradient>
+    <filter id="ps-shadow" x="-15%" y="-10%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#041942" flood-opacity="0.34"/>
+    </filter>
+    <clipPath id="ps-shield-clip">
+      <path d="M128 43 C153 43 176 51 189 58 C195 61 198 67 198 74 V119 C198 164 166 196 134 211 C130 213 126 213 122 211 C90 196 58 164 58 119 V74 C58 67 61 61 67 58 C80 51 103 43 128 43 Z"/>
+    </clipPath>
+  </defs>
+  <!-- 圆角超椭圆渐变底板 -->
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#ps-bg)"/>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#ps-glow)"/>
+  <rect x="9.5" y="9.5" width="237" height="237" rx="54.5" stroke="url(#ps-rim)" stroke-width="3"/>
+  <!-- 圆润双面微立体白盾 -->
+  <g filter="url(#ps-shadow)">
+    <path d="M128 43 C153 43 176 51 189 58 C195 61 198 67 198 74 V119 C198 164 166 196 134 211 C130 213 126 213 122 211 C90 196 58 164 58 119 V74 C58 67 61 61 67 58 C80 51 103 43 128 43 Z" fill="url(#ps-shield)"/>
+    <rect x="128" y="40" width="80" height="180" fill="#0B57D0" fill-opacity="0.055" clip-path="url(#ps-shield-clip)"/>
+  </g>
+  <!-- TOTP 倒计时轨道与流光进度弧 -->
+  <circle cx="128" cy="123" r="37" stroke="#D3E3FD" stroke-width="11"/>
+  <circle cx="128" cy="123" r="37" stroke="url(#ps-arc)" stroke-width="11" stroke-linecap="round" stroke-dasharray="162 240" transform="rotate(-90 128 123)"/>
+  <!-- 缺口脉动流金节点 -->
+  <circle cx="96" cy="104" r="6.5" fill="#F59E0B"/>
+  <!-- 中心安全校验勾 -->
+  <path d="M113 123 L123.5 133.5 L145 111" stroke="#0B57D0" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

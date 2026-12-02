@@ -6,6 +6,10 @@ import { VaultStore } from './core/vaultStore';
 import type { DpapiProtector } from './core/vaultCrypto';
 import { registerIpc } from './ipc';
 import { copyCodeWithAutoClear } from './services/clipboardService';
+import { GmailClient } from './services/gmailClient';
+import { fetchImapMessages, testImapConnection } from './services/imapClient';
+import { MailManager } from './services/mailManager';
+import { createMainQrScanner } from './services/mainQrScanner';
 import { createElectronNetClient } from './services/netClient';
 import { SyncManager } from './services/syncManager';
 
@@ -16,6 +20,7 @@ let win: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let store: VaultStore;
 let sync: SyncManager;
+let mail: MailManager;
 let quitting = false;
 let registeredShortcut: string | null = null;
 
@@ -46,13 +51,13 @@ function toggleWindow(): void {
 function createWindow(): void {
   const settings = store.getSettings();
   win = new BrowserWindow({
-    width: 460,
-    height: 720,
-    minWidth: 400,
+    width: 780,
+    height: 680,
+    minWidth: 440,
     minHeight: 560,
     frame: false,
     titleBarStyle: 'hidden',
-    backgroundColor: '#0f1117',
+    backgroundColor: settings.theme === 'dark' ? '#0d1118' : '#eef3fa',
     title: APP_TITLE,
     icon: icon(),
     show: !process.argv.includes('--hidden'),
@@ -148,6 +153,7 @@ function lockNow(): void {
   } catch {
     return;
   }
+  mail?.clearCache();
   win?.webContents.send('event:vaultLocked');
 }
 
@@ -224,9 +230,20 @@ if (!app.requestSingleInstanceLock()) {
       onAuthComplete: showWindow,
     });
     store.setOnDataMutated(() => sync.scheduleAutoSync());
+    const gmail = new GmailClient(net.fetch);
+    mail = new MailManager({
+      store,
+      sync,
+      fetchGmail: (token, opts) => gmail.listRecentMessages(token, opts),
+      fetchImap: fetchImapMessages,
+      testImap: testImapConnection,
+      qrScanner: createMainQrScanner(assetPath('zxing_reader.wasm')),
+      onStateChanged: (state) => win?.webContents.send('event:mailState', state),
+    });
     registerIpc({
       store,
       sync,
+      mail,
       getWindow: () => win,
       assetPath,
       onSettingsChanged: applySettings,

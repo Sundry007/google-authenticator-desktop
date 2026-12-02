@@ -2,13 +2,11 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, KeyRound, ShieldCheck, Smartphone, Upload } from 'lucide-react';
 import type { GoogleSyncStatus, ThemeMode, VaultSettings, VaultStatus } from '../../shared/types';
 import { GoogleSyncSection } from './GoogleSyncSection';
-import { Modal } from './Modal';
 
 interface Props {
   status: VaultStatus;
   syncStatus: GoogleSyncStatus | null;
   onSyncStatus: (s: GoogleSyncStatus) => void;
-  onClose: () => void;
   /** 设置/状态变化后刷新 */
   onChanged: () => void;
   toast: (msg: string, kind?: 'ok' | 'err') => void;
@@ -33,7 +31,8 @@ function eventToAccelerator(e: React.KeyboardEvent): string | null {
   return [...mods, key].join('+');
 }
 
-export function SettingsModal({ status, syncStatus, onSyncStatus, onClose, onChanged, toast }: Props) {
+/** 设置页：直接嵌在主画布内（Material 3 单栏） */
+export function SettingsView({ status, syncStatus, onSyncStatus, onChanged, toast }: Props) {
   const s = status.settings;
   const isPw = status.lockMode === 'password';
   const [pwNew, setPwNew] = useState('');
@@ -71,7 +70,9 @@ export function SettingsModal({ status, syncStatus, onSyncStatus, onClose, onCha
   };
 
   return (
-    <Modal title="设置" onClose={onClose}>
+    <div className="settings-page">
+      <div className="settings-inner">
+      <h1>设置</h1>
       <GoogleSyncSection status={syncStatus} onStatus={onSyncStatus} toast={toast} />
       <div className="section-title">安全</div>
       <div className="panel">
@@ -207,8 +208,8 @@ export function SettingsModal({ status, syncStatus, onSyncStatus, onClose, onCha
         <div className="setting-row">
           <div>主题</div>
           <select className="select" style={{ width: 120 }} value={s.theme} onChange={(e) => void update({ theme: e.target.value as ThemeMode })}>
-            <option value="dark">深色</option>
             <option value="light">浅色</option>
+            <option value="dark">深色</option>
             <option value="system">跟随系统</option>
           </select>
         </div>
@@ -280,6 +281,7 @@ export function SettingsModal({ status, syncStatus, onSyncStatus, onClose, onCha
           </div>
         )}
       </div>
-    </Modal>
+      </div>
+    </div>
   );
 }

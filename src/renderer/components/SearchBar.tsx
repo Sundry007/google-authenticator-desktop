@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { Plus, Search } from 'lucide-react';
+import { Plus, Search, X } from 'lucide-react';
 
 interface Props {
   value: string;
@@ -14,11 +14,12 @@ export const SearchBar = forwardRef<HTMLInputElement, Props>(function SearchBar(
   return (
     <div className="toolbar">
       <div className="search">
-        <Search size={16} />
+        <Search size={16} className="search-ico" aria-hidden="true" />
         <input
           ref={ref}
           value={value}
-          placeholder="搜索账号，按 Enter 复制第一项（/ 或 Ctrl+F 聚焦）"
+          aria-label="搜索验证器账号"
+          placeholder="搜索账号，按 Enter 复制第一项"
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') onEnter();
@@ -29,9 +30,18 @@ export const SearchBar = forwardRef<HTMLInputElement, Props>(function SearchBar(
           }}
           spellCheck={false}
         />
+        {value ? (
+          <button type="button" className="search-clear" aria-label="清空搜索" title="清空搜索" onClick={() => onChange('')}>
+            <X size={14} aria-hidden="true" />
+          </button>
+        ) : (
+          <kbd className="search-kbd" aria-hidden="true">
+            /
+          </kbd>
+        )}
       </div>
-      <button className="btn primary" onClick={onAdd}>
-        <Plus size={16} />
+      <button type="button" className="btn primary" onClick={onAdd}>
+        <Plus size={16} aria-hidden="true" />
         导入 / 添加
       </button>
     </div>
