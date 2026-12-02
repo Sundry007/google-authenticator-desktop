@@ -11,8 +11,8 @@
                     "dev":  "node scripts/dev.mjs",
                     "start":  "npm run build \u0026\u0026 electron .",
                     "test":  "vitest run",
-                    "dist":  "npm run build \u0026\u0026 electron-builder --win nsis",
-                    "dist:store":  "npm run build \u0026\u0026 electron-builder --win appx"
+                    "dist":  "npm run build \u0026\u0026 electron-builder --win nsis --publish never",
+                    "dist:store":  "npm run build \u0026\u0026 electron-builder --win appx --publish never"
                 },
     "devDependencies":  {
                             "@types/mailparser":  "^3.9.0",
